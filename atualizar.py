@@ -1,6 +1,5 @@
 
 import json
-import os
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -12,7 +11,7 @@ API = "https://servicebus2.caixa.gov.br/portaldeloterias/api/megasena"
 
 session = requests.Session()
 session.headers.update({
-    "User-Agent": "Mozilla/5.0 MegaAnalyzer/1.0",
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36",
     "Accept": "application/json, text/plain, */*"
 })
 
@@ -26,10 +25,10 @@ def normalizar(dado):
     dezenas = sorted(int(n) for n in dado["listaDezenas"])
 
     if len(dezenas) != 6 or len(set(dezenas)) != 6:
-        raise ValueError("Resultado inválido recebido da API.")
+        raise ValueError("Resultado inválido.")
 
     if any(n < 1 or n > 60 for n in dezenas):
-        raise ValueError("Dezena fora do intervalo permitido.")
+        raise ValueError("Dezena fora do intervalo.")
 
     return {
         "numero": int(dado["numero"]),
@@ -49,54 +48,69 @@ def main():
         for c in base.get("concursos", [])
     }
 
-    ultimo = buscar_concurso()
-    numero_atual = int(ultimo["numero"])
+    ultimo = normalizar(buscar_concurso())
+    numero_atual = ultimo["numero"]
+
+    inicio = max(concursos.keys(), default=0) + 1
 
     if not concursos:
         inicio = 1
-    else:
-        inicio = max(concursos) + 1
 
-    if inicio <= numero_atual:
-        print(f"Buscando concursos {inicio} até {numero_atual}...")
+    print(f"Último concurso oficial: {numero_atual}")
 
-        for numero in range(inicio, numero_atual + 1):
-            tentativas = 0
+    for numero in range(inicio, numero_atual + 1):
 
-            while True:
-                try:
-                    dado = buscar_concurso(numero)
-                    concurso = normalizar(dado)
-                    concursos[concurso["numero"]] = concurso
-                    print(f"Concurso {numero} importado.")
-                   time.sleep(0.15) break
-                except Exception as erro:
-                    tentativas += 1
-                    if tentativas >= 3:
-                        raise RuntimeError(
-                            f"Falha ao importar concurso {numero}: {erro}"
-                        )
-                    time.sleep(2 * tentativas)
+        tentativas = 0
 
-                time.sleep(0.15)
+        while True:
+            try:
+                dado = buscar_concurso(numero)
+                concurso = normalizar(dado)
 
-    # Atualiza também o último concurso, caso tenha sido corrigido.
-    concursos[numero_atual] = normalizar(ultimo)
+                concursos[numero] = concurso
+
+                print(f"Concurso {numero} importado.")
+                break
+
+            except Exception as erro:
+                tentativas += 1
+
+                print(
+                    f"Erro no concurso {numero}: {erro}"
+                )
+
+                if tentativas >= 3:
+                    raise RuntimeError(
+                        f"Falha ao importar concurso {numero}"
+                    )
+
+                time.sleep(3 * tentativas)
+
+        time.sleep(0.5)
+
+    concursos[numero_atual] = ultimo
 
     base["versao"] = 1
     base["fonte"] = "Caixa Econômica Federal"
     base["atualizado_em"] = datetime.now(
         timezone.utc
     ).isoformat()
+
     base["concursos"] = [
         concursos[n] for n in sorted(concursos)
     ]
 
     with ARQUIVO.open("w", encoding="utf-8") as f:
-        json.dump(base, f, ensure_ascii=False, indent=2)
+        json.dump(
+            base,
+            f,
+            ensure_ascii=False,
+            indent=2
+        )
 
-    print(f"Base atualizada: {len(concursos)} concursos.")
+    print(
+        f"SUCESSO! {len(concursos)} concursos armazenados."
+    )
 
 if __name__ == "__main__":
     main()
-
