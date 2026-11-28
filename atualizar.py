@@ -1,90 +1,99 @@
-# MEGA_ANALYZER_ATUALIZADOR_V2
+
+# MEGA ANALYZER - ATUALIZADOR V3
 import json
-import time
+import requests
 from datetime import datetime, timezone
 from pathlib import Path
 
-import requests
-
 ARQUIVO = Path("resultados.json")
-API = "https://servicebus2.caixa.gov.br/portaldeloterias/api/megasena"
-VERSAO_SCRIPT = "MEGA_ANALYZER_ATUALIZADOR_V2"
+API_HISTORICO = "https://resultadomega.com.br/api/concursos.json"
 
-session = requests.Session()
-session.headers.update({
-    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36",
-    "Accept": "application/json, text/plain, */*",
-})
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (compatible; MegaAnalyzer/3.0)",
+    "Accept": "application/json",
+}
 
 
-def buscar_concurso(numero=None):
-    url = API if numero is None else f"{API}/{numero}"
-    resposta = session.get(url, timeout=40)
+def buscar_historico():
+    print("Consultando API de resultados...")
+
+    resposta = requests.get(
+        API_HISTORICO,
+        headers=HEADERS,
+        timeout=60
+    )
     resposta.raise_for_status()
-    return resposta.json()
+
+    dados = resposta.json()
+
+    if not isinstance(dados, list) or len(dados) < 100:
+        raise ValueError("Histórico recebido inválido ou incompleto.")
+
+    concursos = {}
+
+    for item in dados:
+        if not isinstance(item, list) or len(item) < 3:
+            continue
+
+        numero = int(item[0])
+        data = str(item[1])
+        dezenas = sorted(int(n) for n in item[2])
+
+        if numero < 1:
+            continue
+
+        if len(dezenas) != 6 or len(set(dezenas)) != 6:
+            continue
+
+        if any(n < 1 or n > 60 for n in dezenas):
+            continue
+
+        concursos[numero] = {
+            "numero": numero,
+            "data": data,
+            "dezenas": dezenas
+        }
+
+    if len(concursos) < 100:
+        raise ValueError("Não foi possível validar o histórico.")
+
+    return [concursos[n] for n in sorted(concursos)]
 
 
-def normalizar(dado):
-    dezenas = sorted(int(n) for n in dado["listaDezenas"])
-    if len(dezenas) != 6 or len(set(dezenas)) != 6:
-        raise ValueError("Resultado inválido: quantidade de dezenas incorreta.")
-    if any(n < 1 or n > 60 for n in dezenas):
-        raise ValueError("Resultado inválido: dezena fora de 1 a 60.")
-    return {
-        "numero": int(dado["numero"]),
-        "data": dado.get("dataApuracao", ""),
-        "dezenas": dezenas,
+def salvar_historico(concursos):
+    base = {
+        "versao": 3,
+        "fonte": "Resultado Mega - dados públicos da Mega-Sena",
+        "atualizado_em": datetime.now(timezone.utc).isoformat(),
+        "total_concursos": len(concursos),
+        "concursos": concursos
     }
+
+    temporario = ARQUIVO.with_suffix(".tmp")
+
+    with temporario.open("w", encoding="utf-8") as arquivo:
+        json.dump(base, arquivo, ensure_ascii=False, indent=2)
+
+    temporario.replace(ARQUIVO)
+
+    print("================================")
+    print("ATUALIZAÇÃO CONCLUÍDA!")
+    print(f"Total de concursos: {len(concursos)}")
+    print(f"Último concurso: {concursos[-1]['numero']}")
+    print(f"Dezenas: {concursos[-1]['dezenas']}")
+    print("================================")
 
 
 def main():
-    print(f"INICIANDO {VERSAO_SCRIPT}")
+    print("MEGA ANALYZER - ATUALIZADOR V3")
 
-    if ARQUIVO.exists():
-        with ARQUIVO.open("r", encoding="utf-8") as arquivo:
-            base = json.load(arquivo)
-    else:
-        base = {"versao": 1, "concursos": []}
+    try:
+        concursos = buscar_historico()
+        salvar_historico(concursos)
 
-    concursos = {
-        int(item["numero"]): item
-        for item in base.get("concursos", [])
-    }
-
-    ultimo = normalizar(buscar_concurso())
-    numero_atual = ultimo["numero"]
-    inicio = max(concursos.keys(), default=0) + 1
-
-    print(f"Último concurso oficial: {numero_atual}")
-    print(f"Próximo concurso a importar: {inicio}")
-
-    if inicio <= numero_atual:
-        for numero in range(inicio, numero_atual + 1):
-            for tentativa in range(1, 4):
-                try:
-                    concurso = normalizar(buscar_concurso(numero))
-                    concursos[numero] = concurso
-                    print(f"Concurso {numero} importado.")
-                    break
-                except Exception as erro:
-                    print(f"Falha no concurso {numero}, tentativa {tentativa}: {erro}")
-                    if tentativa == 3:
-                        raise
-                    time.sleep(tentativa * 2)
-            time.sleep(0.15)
-
-    concursos[numero_atual] = ultimo
-
-    base["versao"] = 1
-    base["fonte"] = "Caixa Econômica Federal"
-    base["atualizado_em"] = datetime.now(timezone.utc).isoformat()
-    base["concursos"] = [concursos[n] for n in sorted(concursos)]
-
-    with ARQUIVO.open("w", encoding="utf-8") as arquivo:
-        json.dump(base, arquivo, ensure_ascii=False, indent=2)
-
-    print(f"SUCESSO: {len(concursos)} concursos armazenados.")
-    print(f"FINALIZADO {VERSAO_SCRIPT}")
+    except Exception as erro:
+        print(f"ERRO NA ATUALIZAÇÃO: {erro}")
+        raise
 
 
 if __name__ == "__main__":
