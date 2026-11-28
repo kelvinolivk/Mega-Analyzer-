@@ -17,6 +17,24 @@ jobs:
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Conferir versão do código
+        run: |
+          echo "BRANCH:"
+          git branch --show-current
+          echo "COMMIT:"
+          git rev-parse HEAD
+          echo "CONTEÚDO DO ATUALIZAR.PY:"
+          nl -ba atualizar.py
+          echo "PROCURANDO LINHA ANTIGA:"
+          if grep -n "time.sleep(0.15) break" atualizar.py; then
+            echo "ERRO: código antigo encontrado"
+            exit 1
+          else
+            echo "OK: linha antiga não encontrada"
+          fi
 
       - name: Configurar Python
         uses: actions/setup-python@v5
@@ -40,4 +58,3 @@ jobs:
           else
             echo "Histórico já está atualizado."
           fi
-
