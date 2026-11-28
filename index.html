@@ -100,6 +100,7 @@ footer{text-align:center;color:#777;padding:25px;font-size:11px}
  <section id="inicio" class="tab">
   <div class="panel">
    <h2>PAINEL PRINCIPAL</h2>
+   <p id="datasource" class="muted">Preparando conexão com o histórico...</p>
    <p>Nosso laboratório analisa os resultados cadastrados para encontrar recorrências e estruturas históricas.</p>
    <div class="stats">
     <div class="stat"><strong id="total">0</strong><span>Concursos cadastrados</span></div>
@@ -242,11 +243,46 @@ for(let band=0;band<3;band++){
  }
 }
 let draws=JSON.parse(localStorage.getItem('megaDraws')||'[]');
+let dataSource='Histórico local';
 let selected=[];
 let generated=[];
 
 function save(){
  localStorage.setItem('megaDraws',JSON.stringify(draws));
+}
+
+async function loadRemoteHistory(){
+ const status=document.getElementById('datasource');
+ try{
+  if(status)status.textContent='Carregando histórico completo...';
+  const response=await fetch('./resultados.json?atualizacao='+Date.now(),{cache:'no-store'});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const base=await response.json();
+  if(!base||!Array.isArray(base.concursos)||base.concursos.length<100)
+   throw new Error('Arquivo de histórico inválido ou incompleto.');
+  const imported=base.concursos.map(c=>({
+   id:Number(c.numero),
+   date:String(c.data||''),
+   numbers:(c.dezenas||[]).map(Number).sort((a,b)=>a-b)
+  })).filter(c=>Number.isInteger(c.id)&&c.id>0&&c.numbers.length===6&&
+   new Set(c.numbers).size===6&&c.numbers.every(n=>Number.isInteger(n)&&n>=1&&n<=60))
+   .sort((a,b)=>a.id-b.id);
+  if(imported.length<100)throw new Error('Poucos concursos válidos no arquivo.');
+  draws=imported;
+  dataSource='Base automática · '+imported.length+' concursos';
+  save();
+  refresh();
+  renderQuadrants();
+  renderAnalysis();
+  if(status)status.textContent=dataSource+' · atualizado em '+(base.atualizado_em||'data não informada');
+ }catch(error){
+  dataSource='Histórico local (base automática indisponível)';
+  if(status)status.textContent=dataSource+' · '+error.message;
+  refresh();
+  renderQuadrants();
+  renderAnalysis();
+  console.error('Falha ao carregar resultados.json:',error);
+ }
 }
 function tab(id){
  document.querySelectorAll('.tab').forEach(x=>x.classList.add('hidden'));
@@ -429,6 +465,7 @@ makeGrid();
 refresh();
 renderQuadrants();
 renderAnalysis();
+loadRemoteHistory();
 </script>
 </body>
 </html>
