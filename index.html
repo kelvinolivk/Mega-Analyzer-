@@ -1,1 +1,435 @@
 
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101010">
+<title>Mega Analyzer | Kelvin</title>
+<style>
+:root{
+ --bg:#101010;--card:#1b1b1b;--card2:#242424;
+ --orange:#ff812b;--orange2:#ff9b50;
+ --white:#fff;--muted:#999;--line:#383838;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:var(--bg);color:var(--white);
+ font-family:Arial,sans-serif;
+}
+header{
+ background:linear-gradient(120deg,#191919,#302016);
+ padding:24px 16px;border-bottom:2px solid var(--orange);
+}
+.container{max-width:1100px;margin:auto;padding:16px}
+.logo{font-size:27px;font-weight:900;letter-spacing:1px;color:var(--orange)}
+.subtitle{font-size:11px;color:#aaa;margin-top:6px;letter-spacing:2px}
+nav{display:flex;gap:8px;overflow-x:auto;padding:14px 0}
+nav button,.btn{
+ border:0;border-radius:8px;padding:12px 15px;
+ background:var(--card2);color:white;font-weight:bold;cursor:pointer;
+}
+nav button.active,.btn.primary{background:var(--orange);color:#111}
+.panel{
+ background:var(--card);border:1px solid var(--line);
+ border-radius:13px;padding:17px;margin-bottom:16px;
+}
+h2{font-size:17px;margin:0 0 14px}
+h3{font-size:14px;color:var(--orange)}
+p,.muted{color:var(--muted);font-size:13px;line-height:1.5}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.stat{background:var(--card2);padding:14px;border-radius:9px}
+.stat strong{display:block;color:var(--orange);font-size:23px}
+.stat span{font-size:11px;color:#aaa}
+.grid60{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+.number{
+ background:#303030;color:white;border:1px solid #454545;
+ border-radius:7px;padding:9px 0;text-align:center;
+ font-size:12px;cursor:pointer;
+}
+.number.selected{background:var(--orange);color:#111;font-weight:900;border-color:var(--orange)}
+.quadrants{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.quad{background:var(--card2);border:1px solid #444;border-radius:9px;padding:10px;text-align:center}
+.quad strong{color:var(--orange);display:block;margin-bottom:7px;font-size:12px}
+.quad span{font-size:11px;color:#ddd}
+input,textarea,select{
+ width:100%;background:#111;color:white;border:1px solid #444;
+ border-radius:8px;padding:12px;font:inherit;margin:7px 0;
+}
+textarea{min-height:125px;resize:vertical}
+label{font-size:12px;color:#bbb}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}
+.actions .btn{flex:1}
+.games{display:grid;gap:9px}
+.game{background:#111;border:1px solid #393939;border-radius:9px;padding:12px}
+.balls{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px}
+.ball{background:var(--orange);color:#111;font-weight:900;border-radius:50%;width:36px;height:36px;display:grid;place-items:center}
+table{width:100%;border-collapse:collapse;font-size:12px}
+td,th{padding:9px 5px;border-bottom:1px solid #383838;text-align:center}
+th{color:var(--orange)}
+.bar{height:8px;background:#383838;border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--orange)}
+.hidden{display:none!important}
+footer{text-align:center;color:#777;padding:25px;font-size:11px}
+@media(max-width:600px){
+ .stats{grid-template-columns:repeat(2,1fr)}
+ .quadrants{grid-template-columns:repeat(3,1fr)}
+ .container{padding:12px}
+ .logo{font-size:23px}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="container">
+  <div class="logo">MEGA ANALYZER</div>
+  <div class="subtitle">INTELIGÊNCIA EM PADRÕES NUMÉRICOS</div>
+  <p>Desenvolvido por Kelvin | Laboratório Mega-Sena</p>
+ </div>
+</header>
+
+<main class="container">
+ <nav>
+  <button class="active" data-tab="inicio">Painel</button>
+  <button data-tab="quadrantes">Quadrantes</button>
+  <button data-tab="historico">Histórico</button>
+  <button data-tab="gerador">Gerador</button>
+  <button data-tab="analise">Análises</button>
+ </nav>
+
+ <section id="inicio" class="tab">
+  <div class="panel">
+   <h2>PAINEL PRINCIPAL</h2>
+   <p>Nosso laboratório analisa os resultados cadastrados para encontrar recorrências e estruturas históricas.</p>
+   <div class="stats">
+    <div class="stat"><strong id="total">0</strong><span>Concursos cadastrados</span></div>
+    <div class="stat"><strong>60</strong><span>Dezenas disponíveis</span></div>
+    <div class="stat"><strong>15</strong><span>Mini quadrantes</span></div>
+    <div class="stat"><strong id="gamescount">0</strong><span>Jogos gerados</span></div>
+   </div>
+  </div>
+  <div class="panel">
+   <h2>ÚLTIMO CONCURSO CADASTRADO</h2>
+   <div id="lastdraw" class="muted">Nenhum resultado cadastrado.</div>
+  </div>
+  <div class="panel">
+   <h2>ACESSO RÁPIDO</h2>
+   <div class="actions">
+    <button class="btn primary" onclick="tab('historico')">Cadastrar resultados</button>
+    <button class="btn" onclick="tab('gerador')">Gerar jogos</button>
+   </div>
+  </div>
+ </section>
+
+ <section id="quadrantes" class="tab hidden">
+  <div class="panel">
+   <h2>MAPA DOS 15 MINI QUADRANTES</h2>
+   <p>Divisão das dezenas de 01 a 60. Acompanhe a ocupação de cada quadrante nos concursos.</p>
+   <div id="quadgrid" class="quadrants"></div>
+  </div>
+  <div class="panel">
+   <h2>FREQUÊNCIA DOS QUADRANTES</h2>
+   <div id="quadstats" class="muted">Cadastre resultados para visualizar.</div>
+  </div>
+ </section>
+
+ <section id="historico" class="tab hidden">
+  <div class="panel">
+   <h2>BASE DE RESULTADOS</h2>
+   <p>Insira um concurso por linha, com seis dezenas separadas por espaço, vírgula ou ponto e vírgula. Exemplo de formato: 01 12 23 34 45 56. Não utilize resultados fictícios.</p>
+   <label for="drawinput">Resultados históricos</label>
+   <textarea id="drawinput" placeholder="01 12 23 34 45 56&#10;02 13 24 35 46 57"></textarea>
+   <label for="drawid">Número do concurso mais recente (opcional)</label>
+   <input id="drawid" type="number" placeholder="Ex.: 3000">
+   <div class="actions">
+    <button class="btn primary" onclick="importDraws()">Importar histórico</button>
+    <button class="btn" onclick="exportDraws()">Exportar base</button>
+   </div>
+   <p id="importmsg"></p>
+  </div>
+  <div class="panel">
+   <h2>CONCURSOS ARMAZENADOS</h2>
+   <div id="historylist" class="muted">Nenhum concurso cadastrado.</div>
+   <button class="btn" onclick="clearHistory()">Apagar histórico</button>
+  </div>
+ </section>
+
+ <section id="gerador" class="tab hidden">
+  <div class="panel">
+   <h2>GERADOR DE COMBINAÇÕES</h2>
+   <p>Selecione manualmente até seis dezenas ou deixe o gerador completar a combinação.</p>
+   <div id="selectedcount" class="orange" style="color:var(--orange)">0 dezenas selecionadas</div>
+   <div id="numbergrid" class="grid60" style="margin:12px 0"></div>
+   <div class="actions">
+    <button class="btn" onclick="clearSelection()">Limpar seleção</button>
+    <button class="btn primary" onclick="generateGames()">Gerar jogos</button>
+   </div>
+  </div>
+  <div class="panel">
+   <h2>CONFIGURAÇÕES</h2>
+   <label>Quantidade de jogos</label>
+   <select id="gamequantity">
+    <option value="1">1 jogo</option>
+    <option value="2">2 jogos</option>
+    <option value="5" selected>5 jogos</option>
+    <option value="10">10 jogos</option>
+    <option value="20">20 jogos</option>
+    <option value="50">50 jogos</option>
+   </select>
+   <label>Estratégia de geração</label>
+   <select id="strategy">
+    <option value="balanced">Equilibrada</option>
+    <option value="frequency">Priorizar frequência histórica</option>
+    <option value="delayed">Priorizar dezenas atrasadas</option>
+    <option value="quadrant">Diversificar quadrantes</option>
+    <option value="random">Aleatória</option>
+   </select>
+   <label>Dezenas por jogo</label>
+   <select id="gamesize">
+    <option value="6">6 dezenas</option>
+    <option value="7">7 dezenas</option>
+    <option value="8">8 dezenas</option>
+    <option value="9">9 dezenas</option>
+    <option value="10">10 dezenas</option>
+   </select>
+   <p>As estratégias usam estatísticas descritivas, não aumentam a probabilidade matemática individual de uma combinação.</p>
+  </div>
+  <div class="panel">
+   <h2>JOGOS GERADOS</h2>
+   <div id="generated" class="games muted">Seus jogos aparecerão aqui.</div>
+   <div class="actions">
+    <button class="btn primary" onclick="copyGames()">Copiar todos os jogos</button>
+   </div>
+  </div>
+ </section>
+
+ <section id="analise" class="tab hidden">
+  <div class="panel">
+   <h2>FREQUÊNCIA DAS DEZENAS</h2>
+   <p>Contagem dos números nos concursos importados.</p>
+   <label>Janela de análise</label>
+   <select id="window" onchange="renderAnalysis()">
+    <option value="10">Últimos 10 concursos</option>
+    <option value="20">Últimos 20 concursos</option>
+    <option value="50" selected>Últimos 50 concursos</option>
+    <option value="100">Últimos 100 concursos</option>
+    <option value="all">Todos os concursos</option>
+   </select>
+   <div id="frequency"></div>
+  </div>
+  <div class="panel">
+   <h2>ATRASOS ATUAIS</h2>
+   <div id="delays"></div>
+  </div>
+  <div class="panel">
+   <h2>ESTRUTURA DOS QUADRANTES</h2>
+   <div id="occupancy"></div>
+  </div>
+  <div class="panel">
+   <h2>ESTRUTURAS MATEMÁTICAS</h2>
+   <div id="mathstats"></div>
+  </div>
+ </section>
+</main>
+<footer>MEGA ANALYZER © KELVIN | Ferramenta estatística experimental</footer>
+
+<script>
+const quadrants=[];
+for(let band=0;band<3;band++){
+ for(let c=0;c<5;c++){
+  let n=band*20+c*2+1;
+  quadrants.push([n,n+1,n+10,n+11]);
+ }
+}
+let draws=JSON.parse(localStorage.getItem('megaDraws')||'[]');
+let selected=[];
+let generated=[];
+
+function save(){
+ localStorage.setItem('megaDraws',JSON.stringify(draws));
+}
+function tab(id){
+ document.querySelectorAll('.tab').forEach(x=>x.classList.add('hidden'));
+ document.getElementById(id).classList.remove('hidden');
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
+ if(id==='analise')renderAnalysis();
+ if(id==='quadrantes')renderQuadrants();
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+
+function pad(n){return String(n).padStart(2,'0')}
+function makeGrid(){
+ let html='';
+ for(let n=1;n<=60;n++){
+  html+=`<button class="number ${selected.includes(n)?'selected':''}" onclick="toggleNumber(${n})">${pad(n)}</button>`;
+ }
+ document.getElementById('numbergrid').innerHTML=html;
+ document.getElementById('selectedcount').textContent=selected.length+' dezenas selecionadas';
+}
+function toggleNumber(n){
+ if(selected.includes(n))selected=selected.filter(x=>x!==n);
+ else if(selected.length<10)selected.push(n);
+ makeGrid();
+}
+function clearSelection(){selected=[];makeGrid()}
+
+function importDraws(){
+ const raw=document.getElementById('drawinput').value.trim();
+ const lines=raw.split(/\n+/).filter(x=>x.trim());
+ const parsed=[];
+ for(let line of lines){
+  let nums=line.match(/\d+/g);
+  if(!nums||nums.length!==6){message('Linha inválida: cada concurso precisa ter exatamente seis dezenas.');return}
+  let a=nums.map(Number);
+  if(a.some(n=>n<1||n>60)||new Set(a).size!==6){message('Dezenas inválidas ou repetidas. Confira o histórico.');return}
+  parsed.push(a.sort((x,y)=>x-y));
+ }
+ if(!parsed.length){message('Insira pelo menos um concurso.');return}
+ const start=Number(document.getElementById('drawid').value);
+ parsed.forEach((numbers,i)=>draws.push({
+  id:Number.isFinite(start)&&start>0?start-(parsed.length-1-i):null,
+  numbers
+ }));
+ save();refresh();message(parsed.length+' concursos importados com sucesso.');
+ document.getElementById('drawinput').value='';
+}
+function message(s){document.getElementById('importmsg').textContent=s}
+function exportDraws(){
+ const blob=new Blob([JSON.stringify(draws,null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mega-resultados.json';a.click();URL.revokeObjectURL(a.href);
+}
+function clearHistory(){
+ if(!confirm('Deseja realmente apagar todo o histórico?'))return;
+ draws=[];save();refresh();renderAnalysis();renderQuadrants();
+}
+function refresh(){
+ document.getElementById('total').textContent=draws.length;
+ document.getElementById('gamescount').textContent=generated.length;
+ let last=draws[draws.length-1];
+ document.getElementById('lastdraw').textContent=last?`Concurso ${last.id||'sem identificação'}: ${last.numbers.map(pad).join(' - ')}`:'Nenhum resultado cadastrado.';
+ document.getElementById('historylist').innerHTML=draws.length?
+ draws.slice(-15).reverse().map(d=>`<div style="padding:7px;border-bottom:1px solid #383838">Concurso ${d.id||'não informado'} — ${d.numbers.map(pad).join(' · ')}</div>`).join(''):'Nenhum concurso cadastrado.';
+}
+function frequencies(data=draws){
+ let f=Array(61).fill(0);
+ data.forEach(d=>d.numbers.forEach(n=>f[n]++));
+ return f;
+}
+function currentWindow(){
+ let w=document.getElementById('window').value;
+ return w==='all'?draws:draws.slice(-Number(w));
+}
+function renderAnalysis(){
+ let data=currentWindow(),f=frequencies(data),max=Math.max(1,...f);
+ document.getElementById('frequency').innerHTML=data.length?
+ Array.from({length:60},(_,i)=>i+1).sort((a,b)=>f[b]-f[a]||a-b).map(n=>
+ `<div style="display:grid;grid-template-columns:30px 1fr 25px;gap:8px;align-items:center;margin:7px 0">
+ <b style="color:var(--orange)">${pad(n)}</b><div class="bar"><i style="width:${100*f[n]/max}%"></i></div><span>${f[n]}</span></div>`).join('')
+ :'Cadastre resultados para calcular a frequência.';
+ let delay=Array(61).fill(0);
+ for(let n=1;n<=60;n++){
+  let idx=draws.map(d=>d.numbers.includes(n)).lastIndexOf(true);
+  delay[n]=idx===-1?draws.length:draws.length-1-idx;
+ }
+ document.getElementById('delays').innerHTML=draws.length?
+ Array.from({length:60},(_,i)=>i+1).sort((a,b)=>delay[b]-delay[a]||a-b).slice(0,15).map(n=>
+ `<span style="display:inline-block;background:#292929;border-radius:7px;padding:8px;margin:3px;font-size:12px"><b style="color:var(--orange)">${pad(n)}</b> · ${delay[n]}</span>`).join('')
+ :'Sem dados.';
+ let occ=quadrantCounts(data);
+ document.getElementById('occupancy').innerHTML=occ.map((v,i)=>
+ `<div style="display:flex;justify-content:space-between;padding:7px;border-bottom:1px solid #333;font-size:12px"><b>Q${i+1}</b><span>${v} ocorrências de dezenas</span></div>`).join('');
+ let evens=0,primes=0,sums=[];
+ data.forEach(d=>{
+  evens+=d.numbers.filter(n=>n%2===0).length;
+  primes+=d.numbers.filter(isPrime).length;
+  sums.push(d.numbers.reduce((a,b)=>a+b,0));
+ });
+ let avg=data.length?(sums.reduce((a,b)=>a+b,0)/data.length).toFixed(1):'-';
+ document.getElementById('mathstats').innerHTML=data.length?
+ `<p>Média de pares por concurso: <b>${(evens/data.length).toFixed(2)}</b></p>
+ <p>Média de primos por concurso: <b>${(primes/data.length).toFixed(2)}</b></p>
+ <p>Soma média das dezenas: <b>${avg}</b></p>
+ <p>Concursos analisados: <b>${data.length}</b></p>`:'Cadastre resultados para calcular.';
+}
+function quadrantCounts(data){
+ let counts=Array(15).fill(0);
+ data.forEach(d=>d.numbers.forEach(n=>{
+  let q=quadrants.findIndex(a=>a.includes(n));
+  if(q>=0)counts[q]++;
+ }));
+ return counts;
+}
+function renderQuadrants(){
+ document.getElementById('quadgrid').innerHTML=quadrants.map((q,i)=>
+ `<div class="quad"><strong>Q${i+1}</strong><span>${q.map(pad).join(' · ')}</span></div>`).join('');
+ let c=quadrantCounts(draws);
+ document.getElementById('quadstats').innerHTML=draws.length?
+ c.map((v,i)=>`<div style="margin:9px 0"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><b>Q${i+1}</b><span>${v} aparições</span></div><div class="bar"><i style="width:${100*v/Math.max(1,...c)}%"></i></div></div>`).join('')
+ :'Cadastre resultados para visualizar a frequência.';
+}
+function isPrime(n){
+ if(n<2)return false;
+ for(let i=2;i*i<=n;i++)if(n%i===0)return false;
+ return true;
+}
+function chooseGame(size,strategy,existing){
+ let f=frequencies(draws),delay=Array(61).fill(0);
+ for(let n=1;n<=60;n++){
+  let idx=draws.map(d=>d.numbers.includes(n)).lastIndexOf(true);
+  delay[n]=idx===-1?draws.length:draws.length-1-idx;
+ }
+ let pool=selected.length?selected.slice():[];
+ let candidates=Array.from({length:60},(_,i)=>i+1).filter(n=>!pool.includes(n));
+ while(pool.length<size){
+  let weights=candidates.map(n=>{
+   let weight=1;
+   if(strategy==='frequency')weight+=f[n]*0.65;
+   if(strategy==='delayed')weight+=Math.min(delay[n],20)*0.15;
+   if(strategy==='balanced')weight+=f[n]*0.1;
+   if(strategy==='quadrant'){
+    let q=quadrants.findIndex(a=>a.includes(n));
+    let occupied=pool.filter(x=>quadrants[q].includes(x)).length;
+    weight+=occupied===0?2:0.2;
+   }
+   return weight;
+  });
+  let total=weights.reduce((a,b)=>a+b,0),r=Math.random()*total,index=0;
+  while(r>weights[index]&&index<weights.length-1){r-=weights[index];index++}
+  pool.push(candidates.splice(index,1)[0]);
+ }
+ return pool.sort((a,b)=>a-b);
+}
+function generateGames(){
+ let size=Number(document.getElementById('gamesize').value);
+ if(selected.length>size){alert('Você selecionou mais dezenas do que o tamanho do jogo.');return}
+ let qty=Number(document.getElementById('gamequantity').value);
+ let strategy=document.getElementById('strategy').value;
+ generated=[];
+ let attempts=0;
+ while(generated.length<qty&&attempts<qty*100){
+  attempts++;
+  let g=chooseGame(size,strategy);
+  let key=g.join(',');
+  if(!generated.some(x=>x.join(',')===key))generated.push(g);
+ }
+ document.getElementById('generated').innerHTML=generated.map((g,i)=>{
+  let sum=g.reduce((a,b)=>a+b,0);
+  let ev=g.filter(n=>n%2===0).length;
+  return `<div class="game"><b style="color:var(--orange)">JOGO ${i+1}</b><div class="balls">${g.map(n=>`<span class="ball">${pad(n)}</span>`).join('')}</div><small style="color:#aaa">Soma: ${sum} · Pares: ${ev} · Ímpares: ${g.length-ev}</small></div>`;
+ }).join('')||'Não foi possível gerar os jogos.';
+ document.getElementById('gamescount').textContent=generated.length;
+}
+function copyGames(){
+ if(!generated.length){alert('Gere os jogos primeiro.');return}
+ let txt=generated.map((g,i)=>'Jogo '+(i+1)+': '+g.map(pad).join(' - ')).join('\n');
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(()=>alert('Jogos copiados!')).catch(()=>prompt('Copie os jogos:',txt));
+ else prompt('Copie os jogos:',txt);
+}
+makeGrid();
+refresh();
+renderQuadrants();
+renderAnalysis();
+</script>
+</body>
+</html>
+
