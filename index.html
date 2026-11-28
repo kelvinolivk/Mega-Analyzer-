@@ -374,17 +374,33 @@ function renderAnalysis(){
  let occ=quadrantCounts(data);
  document.getElementById('occupancy').innerHTML=occ.map((v,i)=>
  `<div style="display:flex;justify-content:space-between;padding:7px;border-bottom:1px solid #333;font-size:12px"><b>Q${i+1}</b><span>${v} ocorrências de dezenas</span></div>`).join('');
- let evens=0,primes=0,sums=[];
- data.forEach(d=>{
+ let evens=0,primes=0,fibCount=0,mult3=0,mult5=0,mult10=0,sums=[],repeatTotal=0,consecutiveTotal=0;
+ const fibonacci=new Set([1,2,3,5,8,13,21,34,55]);
+ data.forEach((d,i)=>{
   evens+=d.numbers.filter(n=>n%2===0).length;
   primes+=d.numbers.filter(isPrime).length;
+  fibCount+=d.numbers.filter(n=>fibonacci.has(n)).length;
+  mult3+=d.numbers.filter(n=>n%3===0).length;
+  mult5+=d.numbers.filter(n=>n%5===0).length;
+  mult10+=d.numbers.filter(n=>n%10===0).length;
   sums.push(d.numbers.reduce((a,b)=>a+b,0));
+  if(i>0){
+   const previous=new Set(data[i-1].numbers);
+   repeatTotal+=d.numbers.filter(n=>previous.has(n)).length;
+  }
+  consecutiveTotal+=d.numbers.slice(1).filter((n,j)=>n-d.numbers[j]===1).length;
  });
  let avg=data.length?(sums.reduce((a,b)=>a+b,0)/data.length).toFixed(1):'-';
+ let avgRepeat=data.length>1?(repeatTotal/(data.length-1)).toFixed(2):'-';
+ let avgConsecutive=data.length?(consecutiveTotal/data.length).toFixed(2):'-';
  document.getElementById('mathstats').innerHTML=data.length?
  `<p>Média de pares por concurso: <b>${(evens/data.length).toFixed(2)}</b></p>
  <p>Média de primos por concurso: <b>${(primes/data.length).toFixed(2)}</b></p>
+ <p>Média de Fibonacci (01, 02, 03, 05, 08, 13, 21, 34, 55): <b>${(fibCount/data.length).toFixed(2)}</b></p>
+ <p>Média de múltiplos de 3: <b>${(mult3/data.length).toFixed(2)}</b> · de 5: <b>${(mult5/data.length).toFixed(2)}</b> · de 10: <b>${(mult10/data.length).toFixed(2)}</b></p>
  <p>Soma média das dezenas: <b>${avg}</b></p>
+ <p>Média de repetidas do concurso anterior: <b>${avgRepeat}</b></p>
+ <p>Média de pares consecutivos (ex.: 24–25): <b>${avgConsecutive}</b></p>
  <p>Concursos analisados: <b>${data.length}</b></p>`:'Cadastre resultados para calcular.';
 }
 function quadrantCounts(data){
