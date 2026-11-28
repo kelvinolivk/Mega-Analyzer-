@@ -69,7 +69,7 @@ def main():
                     concurso = normalizar(dado)
                     concursos[concurso["numero"]] = concurso
                     print(f"Concurso {numero} importado.")
-                    break
+                   time.sleep(0.15) break
                 except Exception as erro:
                     tentativas += 1
                     if tentativas >= 3:
