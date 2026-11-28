@@ -181,6 +181,7 @@ footer{text-align:center;color:#777;padding:25px;font-size:11px}
    <select id="strategy">
     <option value="balanced">Equilibrada</option>
     <option value="frequency">Priorizar frequência histórica</option>
+    <option value="historical">Padrões históricos (50 concursos)</option>
     <option value="delayed">Priorizar dezenas atrasadas</option>
     <option value="quadrant">Diversificar quadrantes</option>
     <option value="random">Aleatória</option>
@@ -425,27 +426,38 @@ function isPrime(n){
  return true;
 }
 function chooseGame(size,strategy,existing){
- let f=frequencies(draws),delay=Array(61).fill(0);
+ const allFreq=frequencies(draws);
+ const recent=draws.slice(-50);
+ const recentFreq=frequencies(recent);
+ const delay=Array(61).fill(0);
  for(let n=1;n<=60;n++){
   let idx=draws.map(d=>d.numbers.includes(n)).lastIndexOf(true);
   delay[n]=idx===-1?draws.length:draws.length-1-idx;
  }
- let pool=selected.length?selected.slice():[];
+ const last=new Set(draws.length?draws[draws.length-1].numbers:[]);
+ let pool=selected.slice();
  let candidates=Array.from({length:60},(_,i)=>i+1).filter(n=>!pool.includes(n));
  while(pool.length<size){
-  let weights=candidates.map(n=>{
+  const weights=candidates.map(n=>{
    let weight=1;
-   if(strategy==='frequency')weight+=f[n]*0.65;
-   if(strategy==='delayed')weight+=Math.min(delay[n],20)*0.15;
-   if(strategy==='balanced')weight+=f[n]*0.1;
+   if(strategy==='frequency')weight+=allFreq[n]*0.55;
+   if(strategy==='delayed')weight+=Math.min(delay[n],30)*0.12;
+   if(strategy==='balanced')weight+=allFreq[n]*0.08+recentFreq[n]*0.12;
+   if(strategy==='historical'){
+    weight+=recentFreq[n]*0.48+allFreq[n]*0.10;
+    weight+=Math.min(delay[n],25)*0.045;
+    if(last.has(n))weight+=0.65;
+   }
    if(strategy==='quadrant'){
-    let q=quadrants.findIndex(a=>a.includes(n));
-    let occupied=pool.filter(x=>quadrants[q].includes(x)).length;
+    const q=quadrants.findIndex(a=>a.includes(n));
+    const occupied=pool.filter(x=>quadrants[q].includes(x)).length;
     weight+=occupied===0?2:0.2;
    }
-   return weight;
+   if(strategy==='random')weight=1;
+   return Math.max(0.05,weight);
   });
-  let total=weights.reduce((a,b)=>a+b,0),r=Math.random()*total,index=0;
+  const total=weights.reduce((a,b)=>a+b,0);
+  let r=Math.random()*total,index=0;
   while(r>weights[index]&&index<weights.length-1){r-=weights[index];index++}
   pool.push(candidates.splice(index,1)[0]);
  }
