@@ -1,8 +1,8 @@
 {
   "versao": 3,
   "fonte": "Resultado Mega - dados públicos da Mega-Sena",
-  "atualizado_em": "2026-12-15T23:42:38.352250+00:00",
-  "total_concursos": 3098,
+  "atualizado_em": "2026-12-16T14:46:54.483379+00:00",
+  "total_concursos": 3099,
   "concursos": [
     {
       "numero": 1,
@@ -37178,6 +37178,18 @@
         33,
         34,
         35
+      ]
+    },
+    {
+      "numero": 3099,
+      "data": "2026-12-15",
+      "dezenas": [
+        28,
+        30,
+        33,
+        43,
+        51,
+        57
       ]
     }
   ]
