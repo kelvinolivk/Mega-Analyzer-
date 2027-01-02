@@ -1,8 +1,8 @@
 {
   "versao": 3,
   "fonte": "Resultado Mega - dados públicos da Mega-Sena",
-  "atualizado_em": "2027-01-01T11:43:06.195118+00:00",
-  "total_concursos": 3099,
+  "atualizado_em": "2027-01-02T10:44:32.205045+00:00",
+  "total_concursos": 3100,
   "concursos": [
     {
       "numero": 1,
@@ -37190,6 +37190,18 @@
         43,
         51,
         57
+      ]
+    },
+    {
+      "numero": 3100,
+      "data": "2027-01-01",
+      "dezenas": [
+        5,
+        15,
+        35,
+        49,
+        54,
+        59
       ]
     }
   ]
